@@ -1,6 +1,18 @@
 <resources>
     <string name="app_name">theseus</string>
     <string name="title_home">Home</string>
-    <string name="title_dashboard">Dashboard</string>
-    <string name="title_notifications">Notifications</string>
+    <string name="title_map">Map</string>
+    <string name="title_bluetooth">Bluetooth</string>
+
+
+
+    <string name="polytech_logo_description">Polytech Logo</string>
+
+    <string name="cli_text">Enter your command here</string>
+    <string name="cli_description"> Theseus\' command line interface </string>
+    <string name="terminal_text">Welcome in Theseus Companion application</string>
+    <string name="terminal_description">Theseus\' terminal</string>
+
+    <string name="bt_connection_failed">Unable to connect device</string>
+    <string name="bt_connection_lost">Device connection was lost</string>
 </resources>
