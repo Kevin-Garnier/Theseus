@@ -3,7 +3,14 @@
   <component name="DesignSurface">
     <option name="filePathToZoomLevelMap">
       <map>
-        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/activity_main.xml" value="0.286231884057971" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/polytech_logo.xml" value="0.37604166666666666" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/activity_main.xml" value="0.22" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/custom_action_bar.xml" value="0.22" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/fragment_bluetooth.xml" value="0.18385416666666668" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/fragment_home.xml" value="0.22" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/fragment_map.xml" value="0.18385416666666668" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/polytech_logo.xml" value="0.286231884057971" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/menu/bottom_nav_menu.xml" value="0.309375" />
       </map>
     </option>
   </component>

@@ -7,17 +7,57 @@
         android:layout_height="match_parent"
         tools:context=".ui.home.HomeFragment">
 
-    <TextView
-            android:id="@+id/text_home"
+    <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:textAlignment="center"
-            android:textSize="20sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"/>
+            android:layout_height="match_parent">
+
+        <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+            <ScrollView
+                    android:layout_width="402dp"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/scrollView2"
+                    >
+
+                <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                    <TextView
+                            android:id="@+id/terminal"
+                            android:layout_width="match_parent"
+                            android:layout_height="310dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginEnd="8dp"
+                            android:textAlignment="viewStart"
+                            android:textSize="18sp"
+                            android:text="@string/terminal_text"
+                            tools:text="@string/terminal_text"
+                            android:contentDescription="@string/terminal_description"/>
+
+                </LinearLayout>
+            </ScrollView>
+
+            <EditText
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textShortMessage|textNoSuggestions"
+                    android:text="@string/cli_text"
+                    android:ems="10"
+                    android:imeOptions="actionSend"
+                    android:id="@+id/cli"
+                    android:minHeight="64dp"
+                    android:importantForAutofill="no"
+                    android:labelFor="@id/terminal"
+                    android:textAlignment="viewStart"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="341dp"/>
+        </LinearLayout>
+    </ScrollView>
+
 </android.support.constraint.ConstraintLayout>
