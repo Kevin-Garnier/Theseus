@@ -3,7 +3,6 @@
           package="org.polytech.theseus">
 
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
 
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>
 

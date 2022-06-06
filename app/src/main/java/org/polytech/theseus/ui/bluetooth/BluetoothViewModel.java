@@ -10,10 +10,11 @@ import org.polytech.theseus.Model;
 public class BluetoothViewModel extends ViewModel {
 
     private MutableLiveData<String> mText;
+    private MutableLiveData<String> deviceName;
 
     public BluetoothViewModel() {
         mText = new MutableLiveData<>();
-        mText.setValue("This is notifications fragment");
+        mText.setValue("val");
     }
 
     public LiveData<String> getText() {

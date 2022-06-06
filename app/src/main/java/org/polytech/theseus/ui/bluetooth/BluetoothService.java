@@ -1,4 +1,4 @@
-package org.polytech.theseus;
+package org.polytech.theseus.ui.bluetooth;
 
 import android.bluetooth.*;
 import android.content.Context;
@@ -7,6 +7,8 @@ import android.os.Handler;
 import android.os.Message;
 import android.support.annotation.NonNull;
 import android.util.Log;
+import org.polytech.theseus.Constants;
+import org.polytech.theseus.R;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,20 +20,17 @@ public class BluetoothService {
     private final static String TAG = "BluetoothService";
     private static final String NAME = "BluetoothServiceSecure";
     private static final UUID UUID = java.util.UUID.fromString("01c008c7-5591-4ecd-ba35-bde2fd8437f7");
-    private final static int REQUEST_ENABLE_BLUETOOTH = 8;
-    private final static int SELECT_DEVICE_FOR_CHOOSE = 0;
-    private final static int NONE = 0, LISTENING = 1, CONNECTING = 2, CONNECTED = 3;
-    private BluetoothAdapter adapter;
+    public final static int NONE = 0, LISTENING = 1, CONNECTING = 2, CONNECTED = 3;
+    private final BluetoothAdapter adapter;
+    private final Handler handler;
+    private final Context context;
     private ConnectThread connectThread;
     private AcceptThread acceptThread;
     private ConnectedThread connectedThread;
     private int state;
     private int newState;
-    private final Handler handler;
-    private final Context context;
 
-    public BluetoothService(@NonNull Context context, @NonNull
-            Handler handler) {
+    public BluetoothService(@NonNull Context context, @NonNull Handler handler) {
         BluetoothManager manager = context.getSystemService(BluetoothManager.class);
         adapter = manager.getAdapter();
         state = NONE;
@@ -41,9 +40,9 @@ public class BluetoothService {
     }
 
     private void startLink(BluetoothSocket socket, BluetoothDevice device) {
-        Log.d(TAG,"startLink() begin");
+        Log.d(TAG, "startLink() begin");
         if (connectThread != null) connectThread.cancel();
-        if (connectedThread!= null) connectedThread.cancel();
+        if (connectedThread != null) connectedThread.cancel();
         if (acceptThread != null) acceptThread.cancel();
         connectedThread = null;
         connectThread = null;
@@ -53,14 +52,14 @@ public class BluetoothService {
 
         Message message = handler.obtainMessage(Constants.MESSAGE_DEVICE_NAME);
         Bundle bundle = new Bundle();
-        bundle.putString(Constants.DEVICE_NAME,device.getName());
+        bundle.putString(Constants.DEVICE_NAME, device.getName());
         message.setData(bundle);
         handler.sendMessage(message);
         updateUI();
     }
 
     public synchronized void stop() {
-        Log.d(TAG,"stop()");
+        Log.d(TAG, "stop()");
         if (connectedThread != null) connectedThread.cancel();
         if (connectThread != null) connectThread.cancel();
         if (acceptThread != null) acceptThread.cancel();
@@ -72,7 +71,7 @@ public class BluetoothService {
     }
 
     public void write(byte[] out) {
-        ConnectedThread t = null;
+        ConnectedThread t;
         synchronized (this) {
             if (state != CONNECTED) return;
             t = connectedThread;
@@ -83,7 +82,7 @@ public class BluetoothService {
     private void notifyConnectionFailed() {
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
         Bundle bundle = new Bundle();
-        bundle.putString(Constants.TOAST,context.getString(R.string.bt_connection_failed));
+        bundle.putString(Constants.TOAST, context.getString(R.string.bt_connection_failed));
         msg.setData(bundle);
         handler.sendMessage(msg);
 
@@ -95,7 +94,7 @@ public class BluetoothService {
     private void notifyConnectionLost() {
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
         Bundle bundle = new Bundle();
-        bundle.putString(Constants.TOAST,context.getString(R.string.bt_connection_lost));
+        bundle.putString(Constants.TOAST, context.getString(R.string.bt_connection_lost));
         state = NONE;
         updateUI();
         this.start();
@@ -244,9 +243,6 @@ public class BluetoothService {
                 }
             }
 
-            synchronized (BluetoothService.this) {
-
-            }
             startLink(socket, device);
         }
 
@@ -273,7 +269,7 @@ public class BluetoothService {
                 tmpIn = socket.getInputStream();
                 tmpOut = socket.getOutputStream();
             } catch (IOException e) {
-                Log.e(TAG,"ConnectedThread - Constructor() in/outputStream getters failed",e);
+                Log.e(TAG, "ConnectedThread - Constructor() in/outputStream getters failed", e);
             } finally {
                 in = tmpIn;
                 out = tmpOut;
@@ -283,16 +279,16 @@ public class BluetoothService {
 
         @Override
         public void run() {
-            Log.i(TAG,"ConnectedThread - run() begin");
+            Log.i(TAG, "ConnectedThread - run() begin");
             byte[] buffer = new byte[1024];
             int bufferLength;
 
             while (state == CONNECTED) {
                 try {
                     bufferLength = in.read(buffer);
-                    handler.obtainMessage(Constants.MESSAGE_READ,bufferLength,-1,buffer);
+                    handler.obtainMessage(Constants.MESSAGE_READ, bufferLength, -1, buffer);
                 } catch (IOException e) {
-                    Log.e(TAG,"ConnectedThread - connectionLost",e);
+                    Log.e(TAG, "ConnectedThread - connectionLost", e);
                     break;
                 }
             }
@@ -300,19 +296,19 @@ public class BluetoothService {
 
         public void write(byte[] buffer) {
             try {
-            out.write(buffer);
-            handler.obtainMessage(Constants.MESSAGE_WRITE, -1, -1,buffer);
-        } catch (IOException e) {
-                Log.e(TAG,"ConnectedThread - write() : An error occurred during write",e);
+                out.write(buffer);
+                handler.obtainMessage(Constants.MESSAGE_WRITE, -1, -1, buffer);
+            } catch (IOException e) {
+                Log.e(TAG, "ConnectedThread - write() : An error occurred during write", e);
             }
         }
 
         public void cancel() {
-        try {
-            socket.close();
-        } catch (IOException e) {
-            Log.e(TAG,"ConnectedThread - cancel() : Unable to close the socket",e);
-        }
+            try {
+                socket.close();
+            } catch (IOException e) {
+                Log.e(TAG, "ConnectedThread - cancel() : Unable to close the socket", e);
+            }
         }
     }
 }
