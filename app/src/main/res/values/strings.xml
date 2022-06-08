@@ -15,6 +15,7 @@
 
     <string name="bt_connection_failed">Unable to connect device</string>
     <string name="bt_connection_lost">Device connection was lost</string>
+    <string name="bt_no_devices_available">No devices are available</string>
 
     <string name="device_connected">Device connected</string>
     <string name="device_connecting">Device connecting</string>
@@ -22,4 +23,8 @@
     <string name="device_unknown">[ERROR] A problem occurred, the device is not compatible</string>
     <string name="not_connected">No device is currently connected</string>
     <string name="bluetooth_unavailable">Your device doesn\'t support bluetooth communication</string>
+    <string name="bluetooth_not_enabled">Bluetooth is not enabled</string>
+
+    <string name="bluetooth_scan_button_description">Scan launcher button</string>
+    <string name="data_not_send">"An error occured during the data transmition "</string>
 </resources>

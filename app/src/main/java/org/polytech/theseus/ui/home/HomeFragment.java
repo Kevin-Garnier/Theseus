@@ -1,5 +1,6 @@
 package org.polytech.theseus.ui.home;
 
+import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.Intent;
@@ -8,39 +9,34 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.widget.EditText;
-import android.widget.TextView;
-import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
-import android.support.v4.app.Fragment;
-import android.arch.lifecycle.Observer;
-import android.arch.lifecycle.ViewModelProvider;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import android.widget.Toast;
+import androidx.lifecycle.ViewModelProvider;
+import org.jetbrains.annotations.NotNull;
 import org.polytech.theseus.Constants;
 import org.polytech.theseus.MainActivity;
+import org.polytech.theseus.Model;
 import org.polytech.theseus.R;
 import org.polytech.theseus.databinding.FragmentHomeBinding;
-import org.polytech.theseus.ui.bluetooth.BluetoothFragment;
 import org.polytech.theseus.ui.bluetooth.BluetoothService;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 
 public class HomeFragment extends Fragment {
 
     private static final String TAG = "HomeFragment";
-    private HomeViewModel homeViewModel;
     private FragmentHomeBinding binding;
     private String connectedDeviceName;
     private BluetoothAdapter adapter;
     private BluetoothService bluetoothService;
-    private static final int REQUEST_BLUETOOTH_ENABLE = 0;
     private final BluetoothHandler handler = new BluetoothHandler(this);
+    private Model model;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -55,11 +51,19 @@ public class HomeFragment extends Fragment {
 
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
-        homeViewModel =
-                new ViewModelProvider(this, new ViewModelProvider.NewInstanceFactory()).get(HomeViewModel.class);
-
         binding = FragmentHomeBinding.inflate(inflater, container, false);
+        binding.scanButton.setOnClickListener(v -> {
+            //binding.scanButton.setBackgroundResource(R.drawable.ic_loading);
+            ((MainActivity) getActivity()).discover();
+        });
         return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull @NotNull View view, @Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        model = new ViewModelProvider(getActivity()).get(Model.class);
+        bluetoothService = model.getBluetoothService().getValue();
     }
 
     @Override
@@ -68,7 +72,7 @@ public class HomeFragment extends Fragment {
         if (adapter == null) return;
         if (!adapter.isEnabled()) {
             Intent enableBT = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-            startActivityForResult(enableBT,REQUEST_BLUETOOTH_ENABLE);
+            startActivityForResult(enableBT,Constants.REQUEST_BLUETOOTH_ENABLE);
         } else if (bluetoothService == null) {
             setupBluetoothService();
         }
@@ -79,13 +83,16 @@ public class HomeFragment extends Fragment {
 
         if (getActivity() == null) return;
         binding.cli.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEND && event.getAction() == KeyEvent.ACTION_UP) {
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
                 String message = v.getText().toString();
                 sendMessage(message);
             }
             return true;
         });
-        bluetoothService = new BluetoothService(getContext(),handler);
+        if (model.getBluetoothService().getValue() == null) {
+            bluetoothService = new BluetoothService(getContext(), handler);
+            model.setBluetoothService(bluetoothService);
+        }
     }
 
     private void sendMessage(String text) {
@@ -103,7 +110,32 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
-        bluetoothService.stop();
+        if (bluetoothService != null ) bluetoothService.stop();
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable @org.jetbrains.annotations.Nullable Intent data) {
+        switch (requestCode) {
+            case Constants.REQUEST_CONNECT_DEVICE :
+                if (resultCode == Activity.RESULT_OK) connectDevice(data);
+                break;
+            case Constants.REQUEST_BLUETOOTH_ENABLE:
+                if (resultCode == Activity.RESULT_OK) {
+                    setupBluetoothService();
+                } else {
+                    Log.d(TAG,"onActivityResult() : Bluetooth Not Enabled");
+                    if (getActivity() != null) {
+                        Toast.makeText(getContext(), R.string.bluetooth_not_enabled, Toast.LENGTH_SHORT).show();
+                        getActivity().finish();
+                    }
+                }
+        }
+    }
+
+    private void connectDevice(Intent data) {
+        Bundle extras = data.getExtras();
+        if (extras == null) return;
+        //String adress = extras.getString()
     }
 
     private void setConnectedDeviceName(String name) {
@@ -114,13 +146,14 @@ public class HomeFragment extends Fragment {
         String message = new String(buffer);
         binding.terminal.append("\n$" + message);
     }
-    private void read (byte[] buffer, int bufferLength) {
+    private void read(byte[] buffer) {
         String message = new String(buffer);
         binding.terminal.append("\n" + message);
     }
 
     private void setStatus(int state) {
-        String message = null;
+        if (getContext() == null) return;
+        String message;
         switch (state) {
             case BluetoothService.CONNECTED:
                 message = "\n" + getString(R.string.device_connected);
@@ -136,7 +169,7 @@ public class HomeFragment extends Fragment {
                 Log.e(TAG, "Unknown Message");
                 message = getString(R.string.device_unknown);
         }
-        binding.terminal.append("\n" + message + "\n");
+         if (binding != null) binding.terminal.append("\n" + message + "\n");
     }
 
     private static class BluetoothHandler extends Handler {
@@ -153,7 +186,7 @@ public class HomeFragment extends Fragment {
                     fragment.setStatus(msg.arg1);
                     break;
                 case Constants.MESSAGE_READ:
-                    fragment.read((byte[]) msg.obj, msg.arg1);
+                    fragment.read((byte[]) msg.obj);
                 case Constants.MESSAGE_WRITE:
                     fragment.write((byte[]) msg.obj);
                     break;

@@ -1,22 +1,42 @@
 package org.polytech.theseus;
 
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.companion.AssociationRequest;
+import android.companion.BluetoothDeviceFilter;
+import android.companion.CompanionDeviceManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentSender;
 import android.os.Bundle;
-import android.support.design.widget.BottomNavigationView;
-import android.support.v7.app.ActionBar;
-import android.support.v7.app.AppCompatActivity;
 import android.util.Log;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.TextView;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 import org.polytech.theseus.databinding.ActivityMainBinding;
 
+import java.util.ArrayList;
+
 public class MainActivity extends AppCompatActivity {
 
+    private static final String TAG = "MainActivity";
+    Model model;
     private ActivityMainBinding binding;
+    private ArrayList<String> bluetoothDevices;
+    private BluetoothAdapter adapter;
+    private ActivityResultLauncher<IntentSenderRequest> activityResultLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,12 +44,11 @@ public class MainActivity extends AppCompatActivity {
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
-        BottomNavigationView navView = findViewById(R.id.nav_view);
+        model = new ViewModelProvider(this).get(Model.class);
         // Passing each menu ID as a set of Ids because each
         // menu should be considered as top level destinations.
         AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(
-                R.id.navigation_home, R.id.navigation_bluetooth, R.id.navigation_map)
+                R.id.navigation_home)
                 .build();
         ActionBar actionBar = getSupportActionBar();
         NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_activity_main);
@@ -38,8 +57,53 @@ public class MainActivity extends AppCompatActivity {
         actionBar.setDisplayOptions(ActionBar.DISPLAY_SHOW_CUSTOM
                 | ActionBar.DISPLAY_SHOW_TITLE);
         actionBar.setCustomView(R.layout.custom_action_bar);
+
+        activityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), new ActivityResultCallback<ActivityResult>() {
+            @Override
+            public void onActivityResult(ActivityResult result) {
+                Intent data = result.getData();
+                if (result.getResultCode() == Activity.RESULT_OK && data != null) {
+                    BluetoothDevice device = data.getParcelableExtra(CompanionDeviceManager.EXTRA_DEVICE);
+
+                    if (device != null) {
+                        device.createBond();
+                        //bluetoothDevices.add(device.getName() + "\n" + device.getAddress());
+                        model.getBluetoothService().getValue().connect(device);
+                    }
+                }
+            }
+        });
     }
 
-    private void sendMessage(String message) {}
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (adapter != null) adapter.cancelDiscovery();
+    }
+
+    public void discover() {
+        Log.d(TAG, "Discovery begin");
+        CompanionDeviceManager manager = (CompanionDeviceManager) getSystemService(COMPANION_DEVICE_SERVICE);
+        BluetoothDeviceFilter filter = new BluetoothDeviceFilter.Builder().build();
+        AssociationRequest request = new AssociationRequest.Builder().addDeviceFilter(filter).build();
+        manager.associate(request, new CompanionDeviceManager.Callback() {
+            @Override
+            public void onDeviceFound(IntentSender chooserLauncher) {
+                Log.i(TAG, "Device found");
+                try {
+                    IntentSenderRequest request = new IntentSenderRequest.Builder(chooserLauncher).build();
+                    activityResultLauncher.launch(request);
+                } catch (Exception e) {
+                    Log.e(TAG, "Intent wasn't send", e);
+                }
+            }
+
+            @Override
+            public void onFailure(CharSequence error) {
+                Log.e(TAG, "onFailure () :" + error);
+            }
+        }, null);
+
+    }
 
 }

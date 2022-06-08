@@ -1,6 +1,6 @@
 package org.polytech.theseus.board;
 
-import android.support.annotation.NonNull;
+import androidx.annotation.NonNull;
 
 public class Board {
     private final int mWidth;

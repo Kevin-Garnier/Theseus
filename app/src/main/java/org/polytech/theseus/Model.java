@@ -1,78 +1,33 @@
 package org.polytech.theseus;
 
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
-import android.bluetooth.BluetoothServerSocket;
-import android.bluetooth.BluetoothSocket;
-import android.support.annotation.NonNull;
-import org.polytech.theseus.board.Board;
-import org.polytech.theseus.board.Tile;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+import org.polytech.theseus.ui.bluetooth.BluetoothService;
 
-import java.util.UUID;
+import java.util.ArrayList;
 
-public class Model {
-    private static Model instance;
-    private final Board board;
-    private BluetoothDevice mRobot;
-    private BluetoothAdapter mBtAdapter;
-    private State state;
-    private BluetoothServerSocket server;
-    private BluetoothSocket socket;
-    public static  final String BT_NAME = "theseus_connection";
-    public static final UUID BT_UUID = UUID.randomUUID();
-
-    public Model() {
-        this.board = new Board(20,20);
-    }
-    public static Model getInstance() {
-        return instance;
+public class Model extends ViewModel {
+    private final MutableLiveData<BluetoothService> bluetoothService;
+    private final MutableLiveData<ArrayList<String>> bluetoothDevices;
+    public Model(){
+        bluetoothDevices = new MutableLiveData<>(null);
+        bluetoothService = new MutableLiveData<>(null);
     }
 
-    public void moveBoat (@NonNull Tile next) {
-        board.moveBoat(next);
+    public void setBluetoothService(BluetoothService bluetoothService) {
+        this.bluetoothService.setValue(bluetoothService);
     }
 
-    public void movePoseidon (@NonNull Tile next) {
-        board.movePoseidon(next);
+    public LiveData<BluetoothService> getBluetoothService() {
+        return bluetoothService;
     }
 
-    public void moveRobot (Tile next) {
-        board.moveRobot(next);
+    public void setBluetoothDevices (ArrayList<String> arr) {
+        this.bluetoothDevices.setValue(arr);
     }
 
-    public void setRobot(BluetoothDevice mRobot) {
-        this.mRobot = mRobot;
-    }
-
-    public BluetoothDevice getRobot() {
-        return mRobot;
-    }
-
-    public void setBtAdapter(BluetoothAdapter mBtAdapter) {
-        this.mBtAdapter = mBtAdapter;
-    }
-
-    public BluetoothAdapter getBtAdapter() {
-        return mBtAdapter;
-    }
-
-    public static void changeState(State state) {
-        instance.state = state;
-    }
-
-    public static State getState() {
-        return instance.state;
-    }
-
-    public BluetoothSocket getSocket() {
-        return socket;
-    }
-
-    public void setSocket(BluetoothSocket socket) {
-        this.socket = socket;
-    }
-
-    public enum State {
-        BLUETOOTH_UNAVAILABLE, NO_DEVICES_FOUND
+    public MutableLiveData<ArrayList<String>> getBluetoothDevices() {
+        return bluetoothDevices;
     }
 }

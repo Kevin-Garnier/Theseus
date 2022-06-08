@@ -11,15 +11,4 @@
             android:label="@string/title_home"
             tools:layout="@layout/fragment_home"/>
 
-    <fragment
-            android:id="@+id/navigation_map"
-            android:name="org.polytech.theseus.ui.map.MapFragment"
-            android:label="@string/title_map"
-            tools:layout="@layout/fragment_map"/>
-
-    <fragment
-            android:id="@+id/navigation_bluetooth"
-            android:name="org.polytech.theseus.ui.bluetooth.BluetoothFragment"
-            android:label="@string/title_bluetooth"
-            tools:layout="@layout/fragment_bluetooth"/>
 </navigation>

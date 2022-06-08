@@ -10,4 +10,9 @@ public class Constants {
 
     public final static String DEVICE_NAME = "device_name";
     public final static String TOAST = "toast";
+    public static final int REQUEST_BLUETOOTH_ENABLE = 5;
+    public static final int REQUEST_CONNECT_DEVICE = 6;
+    public static final int SELECT_DEVICE = 7;
+
+    public static final String DEVICE_ADDRESS = "device_address";
 }

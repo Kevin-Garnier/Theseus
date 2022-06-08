@@ -5,8 +5,8 @@ import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
-import android.support.annotation.NonNull;
 import android.util.Log;
+import androidx.annotation.NonNull;
 import org.polytech.theseus.Constants;
 import org.polytech.theseus.R;
 
@@ -17,15 +17,14 @@ import java.util.UUID;
 
 public class BluetoothService {
 
+    public final static int NONE = 0, LISTENING = 1, CONNECTING = 2, CONNECTED = 3;
     private final static String TAG = "BluetoothService";
     private static final String NAME = "BluetoothServiceSecure";
     private static final UUID UUID = java.util.UUID.fromString("01c008c7-5591-4ecd-ba35-bde2fd8437f7");
-    public final static int NONE = 0, LISTENING = 1, CONNECTING = 2, CONNECTED = 3;
     private final BluetoothAdapter adapter;
     private final Handler handler;
     private final Context context;
     private ConnectThread connectThread;
-    private AcceptThread acceptThread;
     private ConnectedThread connectedThread;
     private int state;
     private int newState;
@@ -43,16 +42,14 @@ public class BluetoothService {
         Log.d(TAG, "startLink() begin");
         if (connectThread != null) connectThread.cancel();
         if (connectedThread != null) connectedThread.cancel();
-        if (acceptThread != null) acceptThread.cancel();
         connectedThread = null;
         connectThread = null;
-        acceptThread = null;
         connectedThread = new ConnectedThread(socket);
         connectedThread.start();
 
         Message message = handler.obtainMessage(Constants.MESSAGE_DEVICE_NAME);
         Bundle bundle = new Bundle();
-        bundle.putString(Constants.DEVICE_NAME, device.getName());
+        bundle.putString(Constants.DEVICE_NAME, "device.getName()");
         message.setData(bundle);
         handler.sendMessage(message);
         updateUI();
@@ -62,9 +59,7 @@ public class BluetoothService {
         Log.d(TAG, "stop()");
         if (connectedThread != null) connectedThread.cancel();
         if (connectThread != null) connectThread.cancel();
-        if (acceptThread != null) acceptThread.cancel();
         connectThread = null;
-        acceptThread = null;
         connectedThread = null;
         state = NONE;
         updateUI();
@@ -80,6 +75,7 @@ public class BluetoothService {
     }
 
     private void notifyConnectionFailed() {
+        Log.d(TAG,"notify connection failed");
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
         Bundle bundle = new Bundle();
         bundle.putString(Constants.TOAST, context.getString(R.string.bt_connection_failed));
@@ -92,15 +88,17 @@ public class BluetoothService {
     }
 
     private void notifyConnectionLost() {
+        Log.d(TAG,"notify connection lost");
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
         Bundle bundle = new Bundle();
         bundle.putString(Constants.TOAST, context.getString(R.string.bt_connection_lost));
         state = NONE;
+        msg.sendToTarget();
         updateUI();
         this.start();
     }
 
-    private void connect(BluetoothDevice device) {
+    public void connect(BluetoothDevice device) {
         Log.d(TAG, "Connect to : " + device.getName());
 
         if (state == CONNECTING) {
@@ -130,81 +128,20 @@ public class BluetoothService {
     }
 
     public synchronized void start() {
-        Log.d(TAG, "start()");
+        synchronized (this) {
+            Log.d(TAG, "start()");
 
-        if (connectThread != null) {
-            connectThread.cancel();
-            connectThread = null;
-        }
-
-        if (connectedThread != null) {
-            connectedThread.cancel();
-            connectedThread = null;
-        }
-
-        if (acceptThread == null) {
-            acceptThread = new AcceptThread();
-            acceptThread.start();
-        }
-
-        updateUI();
-    }
-
-    private class AcceptThread extends Thread {
-        private final BluetoothServerSocket mServer;
-
-        public AcceptThread() {
-            BluetoothServerSocket tmp = null;
-            try {
-                tmp = adapter.listenUsingRfcommWithServiceRecord(NAME, UUID);
-            } catch (IOException e) {
-                Log.e(TAG, "Unable to create the server", e);
-
-            } finally {
-                mServer = tmp;
-                state = LISTENING;
+            if (connectThread != null) {
+                connectThread.cancel();
+                connectThread = null;
             }
-        }
 
-        @Override
-        public void run() {
-            Log.d(TAG, "Connection beginning");
-            setName("AcceptThread");
-            BluetoothSocket socket;
-            while (state != CONNECTED) {
-                try {
-                    socket = mServer.accept();
-                } catch (IOException e) {
-                    Log.e(TAG, "Unable to accept socket", e);
-                    break;
-                }
-                if (socket != null) {
-                    switch (state) {
-                        case LISTENING:
-                        case CONNECTING:
-                            startLink(socket, socket.getRemoteDevice());
-                            break;
-                        case NONE:
-                        case CONNECTED:
-                            try {
-                                socket.close();
-                            } catch (IOException e) {
-                                Log.e(TAG, "Unable to close the socket", e);
-                            }
-                            break;
-                    }
-                }
+            if (connectedThread != null) {
+                connectedThread.cancel();
+                connectedThread = null;
             }
-            Log.i(TAG, "Connection ending");
-        }
 
-        private void cancel() {
-            Log.d(TAG, "Cancel beginning");
-            try {
-                mServer.close();
-            } catch (IOException e) {
-                Log.e(TAG, "Unable to close the server", e);
-            }
+            updateUI();
         }
     }
 
@@ -216,31 +153,43 @@ public class BluetoothService {
             this.device = device;
             BluetoothSocket tmp = null;
             try {
-                tmp = device.createRfcommSocketToServiceRecord(UUID);
+                Log.i(TAG,"Creation of insecure RFCOMM socket start...");
+                tmp = device.createInsecureRfcommSocketToServiceRecord(UUID);
+                Log.i(TAG,"Status : CONNECTED");
+                state = CONNECTING;
             } catch (IOException e) {
                 Log.e(TAG, "Unable to create socket", e);
+                state = NONE;
             } finally {
                 socket = tmp;
-                state = CONNECTING;
             }
         }
 
         @Override
         public void run() {
+            if (state == NONE) {
+                Log.e(TAG, "Connection failed");
+                notifyConnectionFailed();
+                return;
+            }
             Log.i(TAG, "Connect thread beginning");
             setName("ConnectThread");
 
             adapter.cancelDiscovery();
             try {
+                // This is a blocking call and will only return on a
+                // successful connection or an exception
                 socket.connect();
             } catch (IOException e) {
-                Log.e(TAG, "Unable to startLink the socket", e);
+                // Close the socket
                 try {
                     socket.close();
-                } catch (IOException ex) {
-                    Log.e(TAG, "Unable to close the socket");
-
+                } catch (IOException e2) {
+                    Log.e(TAG, "unable to close() " +
+                            " socket during connection failure", e2);
                 }
+                notifyConnectionFailed();
+                return;
             }
 
             startLink(socket, device);
@@ -262,18 +211,26 @@ public class BluetoothService {
         private final OutputStream out;
 
         public ConnectedThread(BluetoothSocket socket) {
+            Log.d(TAG, "ConnectedThread constructor");
             this.socket = socket;
             InputStream tmpIn = null;
             OutputStream tmpOut = null;
             try {
                 tmpIn = socket.getInputStream();
                 tmpOut = socket.getOutputStream();
+                state = CONNECTED;
             } catch (IOException e) {
-                Log.e(TAG, "ConnectedThread - Constructor() in/outputStream getters failed", e);
+                Log.e(TAG, "ConnectedThread - Constructor() inputStream getters failed", e);
             } finally {
                 in = tmpIn;
-                out = tmpOut;
+            }
+            try {
+                tmpOut = socket.getOutputStream();
                 state = CONNECTED;
+            } catch (IOException e) {
+                Log.e(TAG, "ConnectedThread - Constructor() outputStream getters failed", e);
+            } finally {
+                out = tmpOut;
             }
         }
 
@@ -288,7 +245,9 @@ public class BluetoothService {
                     bufferLength = in.read(buffer);
                     handler.obtainMessage(Constants.MESSAGE_READ, bufferLength, -1, buffer);
                 } catch (IOException e) {
+                    state = NONE;
                     Log.e(TAG, "ConnectedThread - connectionLost", e);
+                    notifyConnectionLost();
                     break;
                 }
             }
@@ -297,9 +256,14 @@ public class BluetoothService {
         public void write(byte[] buffer) {
             try {
                 out.write(buffer);
-                handler.obtainMessage(Constants.MESSAGE_WRITE, -1, -1, buffer);
+                handler.obtainMessage(Constants.MESSAGE_WRITE, -1, -1, buffer).sendToTarget();
             } catch (IOException e) {
                 Log.e(TAG, "ConnectedThread - write() : An error occurred during write", e);
+                Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
+                Bundle bundle = new Bundle();
+                bundle.putString(Constants.TOAST, context.getString(R.string.data_not_send));
+                state = NONE;
+                msg.sendToTarget();
             }
         }
 
