@@ -81,7 +81,6 @@ public class MainActivity extends AppCompatActivity {
 
                     if (device != null) {
                         device.createBond();
-                        //bluetoothDevices.add(device.getName() + "\n" + device.getAddress());
                         model.getBluetoothService().getValue().connect(device);
                     }
                 }

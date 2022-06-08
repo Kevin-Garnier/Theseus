@@ -20,7 +20,8 @@ public class BluetoothService {
     public final static int NONE = 0, LISTENING = 1, CONNECTING = 2, CONNECTED = 3;
     private final static String TAG = "BluetoothService";
     private static final String NAME = "BluetoothServiceSecure";
-    private static final UUID UUID = java.util.UUID.fromString("01c008c7-5591-4ecd-ba35-bde2fd8437f7");
+    private static final UUID MY_UUID = UUID.fromString("01c008c7-5591-4ecd-ba35-bde2fd8437f7");
+    private static final UUID DEVICE_UUID = UUID.fromString("95ad0c94-dd16-4309-b920-ba188ed45aa7");
     private final BluetoothAdapter adapter;
     private final Handler handler;
     private final Context context;
@@ -39,11 +40,12 @@ public class BluetoothService {
     }
 
     private void startLink(BluetoothSocket socket, BluetoothDevice device) {
-        Log.d(TAG, "startLink() begin");
+        Log.d(TAG, "startLink() begin \n state = " + state);
         if (connectThread != null) connectThread.cancel();
         if (connectedThread != null) connectedThread.cancel();
         connectedThread = null;
         connectThread = null;
+        if (state == NONE) return;
         connectedThread = new ConnectedThread(socket);
         connectedThread.start();
 
@@ -151,17 +153,17 @@ public class BluetoothService {
 
         public ConnectThread(BluetoothDevice device) {
             this.device = device;
-            BluetoothSocket tmp = null;
+            BluetoothSocket tmpSocket = null;
             try {
                 Log.i(TAG,"Creation of insecure RFCOMM socket start...");
-                tmp = device.createInsecureRfcommSocketToServiceRecord(UUID);
+                tmpSocket = device.createInsecureRfcommSocketToServiceRecord(MY_UUID);
                 Log.i(TAG,"Status : CONNECTED");
                 state = CONNECTING;
             } catch (IOException e) {
                 Log.e(TAG, "Unable to create socket", e);
                 state = NONE;
             } finally {
-                socket = tmp;
+                socket = tmpSocket;
             }
         }
 
@@ -171,25 +173,19 @@ public class BluetoothService {
             if (state == NONE) {
                 Log.e(TAG, "Connection failed");
                 notifyConnectionFailed();
-                return;
             }
             Log.i(TAG, "Connect thread beginning");
             setName("ConnectThread");
 
             adapter.cancelDiscovery();
+            Log.d(TAG,"Device socket creation start...");
             try {
-                Log.i(TAG,"socket connection start...");
+                Log.d(TAG,"Device socket connection start...");
                 socket.connect();
-                Log.i(TAG,"socket connection done");
+                Log.d(TAG,"Device socket connection done");
             } catch (IOException e) {
-                try {
-                    socket.close();
-                } catch (IOException e2) {
-                    Log.e(TAG, "unable to close() " +
-                            " socket during connection failure", e2);
-                }
+                Log.e(TAG,"Device socket connection failed",e);
                 notifyConnectionFailed();
-                return;
             }
 
             startLink(socket, device);
