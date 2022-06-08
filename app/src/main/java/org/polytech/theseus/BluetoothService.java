@@ -1,4 +1,4 @@
-package org.polytech.theseus.ui.bluetooth;
+package org.polytech.theseus;
 
 import android.bluetooth.*;
 import android.content.Context;
@@ -39,7 +39,7 @@ public class BluetoothService {
         this.context = context;
     }
 
-    private void startLink(BluetoothSocket socket, BluetoothDevice device) {
+    private void startLink(BluetoothSocket socket) {
         Log.d(TAG, "startLink() begin \n state = " + state);
         if (connectThread != null) connectThread.cancel();
         if (connectedThread != null) connectedThread.cancel();
@@ -48,12 +48,6 @@ public class BluetoothService {
         if (state == NONE) return;
         connectedThread = new ConnectedThread(socket);
         connectedThread.start();
-
-        Message message = handler.obtainMessage(Constants.MESSAGE_DEVICE_NAME);
-        Bundle bundle = new Bundle();
-        bundle.putString(Constants.DEVICE_NAME, "device.getName()");
-        message.setData(bundle);
-        handler.sendMessage(message);
         updateUI();
     }
 
@@ -149,10 +143,8 @@ public class BluetoothService {
 
     private class ConnectThread extends Thread {
         private final BluetoothSocket socket;
-        private final BluetoothDevice device;
 
         public ConnectThread(BluetoothDevice device) {
-            this.device = device;
             BluetoothSocket tmpSocket = null;
             try {
                 Log.i(TAG,"Creation of insecure RFCOMM socket start...");
@@ -173,6 +165,7 @@ public class BluetoothService {
             if (state == NONE) {
                 Log.e(TAG, "Connection failed");
                 notifyConnectionFailed();
+                return;
             }
             Log.i(TAG, "Connect thread beginning");
             setName("ConnectThread");
@@ -188,7 +181,7 @@ public class BluetoothService {
                 notifyConnectionFailed();
             }
 
-            startLink(socket, device);
+            startLink(socket);
         }
 
         private void cancel() {
@@ -213,16 +206,16 @@ public class BluetoothService {
             OutputStream tmpOut = null;
             try {
                 tmpIn = socket.getInputStream();
-                tmpOut = socket.getOutputStream();
                 state = CONNECTED;
             } catch (IOException e) {
                 Log.e(TAG, "ConnectedThread - Constructor() inputStream getters failed", e);
+                state = NONE;
             } finally {
                 in = tmpIn;
             }
             try {
                 tmpOut = socket.getOutputStream();
-                state = CONNECTED;
+                state = (state == NONE)? NONE : CONNECTED;
             } catch (IOException e) {
                 Log.e(TAG, "ConnectedThread - Constructor() outputStream getters failed", e);
             } finally {

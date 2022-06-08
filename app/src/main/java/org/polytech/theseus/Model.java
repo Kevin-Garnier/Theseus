@@ -3,7 +3,6 @@ package org.polytech.theseus;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
-import org.polytech.theseus.ui.bluetooth.BluetoothService;
 
 import java.util.ArrayList;
 

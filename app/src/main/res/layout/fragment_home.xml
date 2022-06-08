@@ -5,7 +5,34 @@
         xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        tools:context=".ui.home.HomeFragment">
+        tools:context=".HomeFragment">
+
+    <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:id="@+id/scrollView"
+            android:layout_weight="10"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintBottom_toTopOf="@+id/cli"
+            app:layout_constraintHorizontal_bias="0.0"
+            app:layout_constraintVertical_bias="0.0">
+
+        <TextView
+                android:id="@+id/terminal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="8dp"
+                android:textAlignment="viewStart"
+                android:textSize="18sp"
+                android:text="@string/terminal_text"
+                tools:text="@string/terminal_text"
+                android:focusable="false"
+                android:contentDescription="@string/terminal_description"/>
+    </ScrollView>
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:layout_width="86dp"
@@ -16,56 +43,25 @@
             android:contentDescription="@string/bluetooth_scan_button_description"
             android:foregroundTint="@color/white"
             android:tint="@color/white"
-            app:layout_constraintEnd_toEndOf="@+id/scrollView3"
-            app:layout_constraintBottom_toBottomOf="@+id/scrollView3"
-            android:layout_marginBottom="@dimen/scan_button_constraint_bottom"
-            android:layout_marginEnd="@dimen/scan_button_constraint_side"/>
+            app:layout_constraintEnd_toEndOf="@+id/scrollView"
+            android:layout_marginEnd="@dimen/scan_button_constraint_side"
+            app:layout_constraintBottom_toTopOf="@+id/cli"
+            android:layout_marginBottom="24dp"/>
 
-    <ScrollView
+    <EditText
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:id="@+id/scrollView3">
-
-        <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-            <ScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:id="@+id/scrollView2"
-                    >
-
-                <TextView
-                        android:id="@+id/terminal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginEnd="8dp"
-                        android:textAlignment="viewStart"
-                        android:textSize="18sp"
-                        android:text="@string/terminal_text"
-                        tools:text="@string/terminal_text"
-                        android:contentDescription="@string/terminal_description"/>
-            </ScrollView>
-
-            <EditText
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textShortMessage|textNoSuggestions"
-                    android:text="@string/cli_text"
-                    android:ems="10"
-                    android:imeOptions="actionSend"
-                    android:id="@+id/cli"
-                    android:minHeight="64dp"
-                    android:importantForAutofill="no"
-                    android:labelFor="@id/terminal"
-                    android:textAlignment="viewStart"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="341dp"/>
-        </LinearLayout>
-    </ScrollView>
+            android:layout_height="wrap_content"
+            android:inputType="textShortMessage|textNoSuggestions"
+            android:hint="@string/cli_text"
+            android:ems="10"
+            android:imeOptions="actionSend"
+            android:id="@+id/cli"
+            android:minHeight="64dp"
+            android:importantForAutofill="no"
+            android:labelFor="@id/terminal"
+            android:textAlignment="viewStart"
+            android:layout_weight="0"
+            app:layout_constraintBottom_toBottomOf="parent"
+            android:layout_marginBottom="@dimen/scan_button_constraint_bottom"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
