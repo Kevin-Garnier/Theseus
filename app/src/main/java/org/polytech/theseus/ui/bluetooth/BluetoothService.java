@@ -130,7 +130,7 @@ public class BluetoothService {
     public synchronized void start() {
         synchronized (this) {
             Log.d(TAG, "start()");
-
+            adapter.enable();
             if (connectThread != null) {
                 connectThread.cancel();
                 connectThread = null;
@@ -167,6 +167,7 @@ public class BluetoothService {
 
         @Override
         public void run() {
+            adapter.enable();
             if (state == NONE) {
                 Log.e(TAG, "Connection failed");
                 notifyConnectionFailed();
@@ -177,11 +178,10 @@ public class BluetoothService {
 
             adapter.cancelDiscovery();
             try {
-                // This is a blocking call and will only return on a
-                // successful connection or an exception
+                Log.i(TAG,"socket connection start...");
                 socket.connect();
+                Log.i(TAG,"socket connection done");
             } catch (IOException e) {
-                // Close the socket
                 try {
                     socket.close();
                 } catch (IOException e2) {
@@ -236,6 +236,7 @@ public class BluetoothService {
 
         @Override
         public void run() {
+            adapter.enable();
             Log.i(TAG, "ConnectedThread - run() begin");
             byte[] buffer = new byte[1024];
             int bufferLength;

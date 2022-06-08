@@ -13,6 +13,7 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.Toast;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -37,6 +38,19 @@ public class MainActivity extends AppCompatActivity {
     private ArrayList<String> bluetoothDevices;
     private BluetoothAdapter adapter;
     private ActivityResultLauncher<IntentSenderRequest> activityResultLauncher;
+    private ActivityResultLauncher<Intent> enable_bt = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {
+        @Override
+        public void onActivityResult(ActivityResult result) {
+            Log.d(TAG,"Bluetooth change detected");
+            if (result.getResultCode() == Activity.RESULT_OK) {
+                adapter.enable();
+            } else {
+                Log.d(TAG, "onActivityResult() : Bluetooth Not Enabled");
+                    Toast.makeText(getApplicationContext(), R.string.bluetooth_not_enabled, Toast.LENGTH_LONG).show();
+                    finish();
+                }
+            }
+    });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

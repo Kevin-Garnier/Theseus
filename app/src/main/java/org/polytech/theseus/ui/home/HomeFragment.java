@@ -13,10 +13,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import android.widget.Toast;
 import androidx.lifecycle.ViewModelProvider;
 import org.jetbrains.annotations.NotNull;
 import org.polytech.theseus.Constants;
@@ -31,11 +35,12 @@ import java.nio.charset.StandardCharsets;
 public class HomeFragment extends Fragment {
 
     private static final String TAG = "HomeFragment";
+    private final BluetoothHandler handler = new BluetoothHandler(this);
     private FragmentHomeBinding binding;
     private String connectedDeviceName;
     private BluetoothAdapter adapter;
     private BluetoothService bluetoothService;
-    private final BluetoothHandler handler = new BluetoothHandler(this);
+    private ActivityResultLauncher<Intent> enable_bt;
     private Model model;
 
     @Override
@@ -47,6 +52,21 @@ public class HomeFragment extends Fragment {
             Toast.makeText(getContext(), R.string.bluetooth_unavailable, Toast.LENGTH_LONG).show();
             getActivity().finish();
         }
+        enable_bt = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {
+            @Override
+            public void onActivityResult(ActivityResult result) {
+                if (result.getResultCode() == Activity.RESULT_OK) {
+                    adapter.enable();
+                    setupBluetoothService();
+                } else {
+                    Log.d(TAG, "onActivityResult() : Bluetooth Not Enabled");
+                    if (getActivity() != null) {
+                        Toast.makeText(getContext(), R.string.bluetooth_not_enabled, Toast.LENGTH_SHORT).show();
+                        getActivity().finish();
+                    }
+                }
+            }
+        });
     }
 
     public View onCreateView(@NonNull LayoutInflater inflater,
@@ -71,15 +91,14 @@ public class HomeFragment extends Fragment {
         super.onStart();
         if (adapter == null) return;
         if (!adapter.isEnabled()) {
-            Intent enableBT = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-            startActivityForResult(enableBT,Constants.REQUEST_BLUETOOTH_ENABLE);
+            enable_bt.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
         } else if (bluetoothService == null) {
             setupBluetoothService();
         }
     }
 
     private void setupBluetoothService() {
-        Log.d(TAG,"setupBluetoothService() - start");
+        Log.d(TAG, "setupBluetoothService() - start");
 
         if (getActivity() == null) return;
         binding.cli.setOnEditorActionListener((v, actionId, event) -> {
@@ -97,7 +116,7 @@ public class HomeFragment extends Fragment {
 
     private void sendMessage(String text) {
         if (bluetoothService.getState() != BluetoothService.CONNECTED) {
-            Toast.makeText(getContext(),R.string.not_connected,Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), R.string.not_connected, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -110,20 +129,20 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
-        if (bluetoothService != null ) bluetoothService.stop();
+        if (bluetoothService != null) bluetoothService.stop();
     }
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, @Nullable @org.jetbrains.annotations.Nullable Intent data) {
         switch (requestCode) {
-            case Constants.REQUEST_CONNECT_DEVICE :
+            case Constants.REQUEST_CONNECT_DEVICE:
                 if (resultCode == Activity.RESULT_OK) connectDevice(data);
                 break;
             case Constants.REQUEST_BLUETOOTH_ENABLE:
                 if (resultCode == Activity.RESULT_OK) {
                     setupBluetoothService();
                 } else {
-                    Log.d(TAG,"onActivityResult() : Bluetooth Not Enabled");
+                    Log.d(TAG, "onActivityResult() : Bluetooth Not Enabled");
                     if (getActivity() != null) {
                         Toast.makeText(getContext(), R.string.bluetooth_not_enabled, Toast.LENGTH_SHORT).show();
                         getActivity().finish();
@@ -146,6 +165,7 @@ public class HomeFragment extends Fragment {
         String message = new String(buffer);
         binding.terminal.append("\n$" + message);
     }
+
     private void read(byte[] buffer) {
         String message = new String(buffer);
         binding.terminal.append("\n" + message);
@@ -169,11 +189,12 @@ public class HomeFragment extends Fragment {
                 Log.e(TAG, "Unknown Message");
                 message = getString(R.string.device_unknown);
         }
-         if (binding != null) binding.terminal.append("\n" + message + "\n");
+        if (binding != null) binding.terminal.append("\n" + message + "\n");
     }
 
     private static class BluetoothHandler extends Handler {
         HomeFragment fragment;
+
         public BluetoothHandler(HomeFragment fragment) {
             super(Looper.myLooper());
             this.fragment = fragment;
