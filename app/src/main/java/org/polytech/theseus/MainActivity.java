@@ -1,5 +1,6 @@
 package org.polytech.theseus;
 
+import android.Manifest;
 import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -7,9 +8,10 @@ import android.bluetooth.BluetoothManager;
 import android.companion.AssociationRequest;
 import android.companion.BluetoothDeviceFilter;
 import android.companion.CompanionDeviceManager;
-import android.content.Intent;
-import android.content.IntentSender;
+import android.content.*;
+import android.location.LocationManager;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResult;
@@ -19,6 +21,7 @@ import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
@@ -45,7 +48,18 @@ public class MainActivity extends AppCompatActivity {
             }
         }
     });
-    private ActivityResultLauncher<IntentSenderRequest> activityResultLauncher;
+
+    private final BroadcastReceiver receiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String action = intent.getAction();
+            Log.d(TAG,"Action received : " + action);
+            if (action.equals(BluetoothDevice.ACTION_FOUND)) {
+                BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                model.getBluetoothDevicesAdapter().getValue().add(device);
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,7 +72,7 @@ public class MainActivity extends AppCompatActivity {
         // Passing each menu ID as a set of Ids because each
         // menu should be considered as top level destinations.
         AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(
-                R.id.navigation_home)
+                R.id.navigation_home, R.id.navigation_bluetooth)
                 .build();
         ActionBar actionBar = getSupportActionBar();
         NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_activity_main);
@@ -68,53 +82,36 @@ public class MainActivity extends AppCompatActivity {
                 | ActionBar.DISPLAY_SHOW_TITLE);
         actionBar.setCustomView(R.layout.custom_action_bar);
 
-        activityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), new ActivityResultCallback<ActivityResult>() {
-            @Override
-            public void onActivityResult(ActivityResult result) {
-                Intent data = result.getData();
-                if (result.getResultCode() == Activity.RESULT_OK && data != null) {
-                    BluetoothDevice device = data.getParcelableExtra(CompanionDeviceManager.EXTRA_DEVICE);
-
-                    if (device != null) {
-                        model.getBluetoothService().getValue().connect(device);
-                    }
-                }
-            }
-        });
+        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
+        registerReceiver(receiver, filter);
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
         if (adapter != null) adapter.cancelDiscovery();
+        unregisterReceiver(receiver);
     }
 
     public void discover() {
         Log.d(TAG, "Discovery begin");
-        CompanionDeviceManager manager = (CompanionDeviceManager) getSystemService(COMPANION_DEVICE_SERVICE);
-        BluetoothDeviceFilter filter = new BluetoothDeviceFilter.Builder().build();
-        AssociationRequest request = new AssociationRequest.Builder().addDeviceFilter(filter).build();
-        Toast.makeText(getApplicationContext(), "Discovery begin", Toast.LENGTH_LONG).show();
-        manager.associate(request, new CompanionDeviceManager.Callback() {
-            @Override
-            public void onDeviceFound(IntentSender chooserLauncher) {
-                Log.i(TAG, "Device found");
-                Toast.makeText(getApplicationContext(), "Device found", Toast.LENGTH_LONG).show();
-                try {
-                    IntentSenderRequest request = new IntentSenderRequest.Builder(chooserLauncher).build();
-                    activityResultLauncher.launch(request);
-                } catch (Exception e) {
-                    Toast.makeText(getApplicationContext(), "Intent wasn't send", Toast.LENGTH_LONG).show();
-                    Log.e(TAG, "Intent wasn't send", e);
-                }
-            }
+        if (!adapter.isEnabled()) {
+            enable_bt.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+            return;
+        }
 
-            @Override
-            public void onFailure(CharSequence error) {
-                Log.e(TAG, "onFailure () :" + error);
-            }
-        }, null);
+        int MY_PERMISSIONS_REQUEST_ACCESS_FINE_LOCATION = 1;
+        ActivityCompat.requestPermissions(this,
+                new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
+                MY_PERMISSIONS_REQUEST_ACCESS_FINE_LOCATION);
 
+        LocationManager locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        boolean isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        if (!isGpsEnabled) {
+            startActivityForResult(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), 2);
+        }
+        if (adapter.isDiscovering()) adapter.cancelDiscovery();
+        if (!adapter.startDiscovery())Log.wtf(TAG,"Unable to start discovery");
     }
 
 }

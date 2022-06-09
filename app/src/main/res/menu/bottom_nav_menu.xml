@@ -6,5 +6,10 @@
             android:id="@+id/navigation_home"
             android:icon="@drawable/ic_home_black_24dp"
             android:title="@string/title_home"/>
+    <item
+            android:id="@+id/navigation_bluetooth"
+            android:icon="@android:drawable/stat_sys_data_bluetooth"
+            android:title="@string/title_bluetooth"/>
+
 
 </menu>

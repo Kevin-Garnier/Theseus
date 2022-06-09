@@ -52,6 +52,7 @@ public class BluetoothService {
     public synchronized void stop() {
         Log.d(TAG, "stop()");
         if (connectedThread != null) connectedThread.cancel();
+        if (connectThread != null) connectThread.cancel();
         connectThread = null;
         connectedThread = null;
         state = NONE;
@@ -100,9 +101,11 @@ public class BluetoothService {
     }
 
     public void connect(BluetoothDevice device) {
+        adapter.cancelDiscovery();
         Log.d(TAG, "Connect to : " + device.getName());
 
         if (state == CONNECTING) {
+            connectThread.cancel();
             connectThread = null;
         }
 
@@ -260,6 +263,15 @@ public class BluetoothService {
 
             startLink(socket);
         }
+
+        private void cancel() {
+            Log.d(TAG, "connectThread - cancel()");
+            try {
+                if (socket != null) socket.close();
+            } catch (IOException e) {
+                Log.e(TAG, "connectThread - close() : Unable to close socket", e);
+            }
+        }
     }
 
     private class ConnectedThread extends Thread {
@@ -300,10 +312,6 @@ public class BluetoothService {
 
             while (state == CONNECTED) {
                 try {
-                    synchronized (this) {
-                        Log.d(TAG, "Wait...");
-                        wait(2000);
-                    }
                     bufferLength = in.read(buffer);
                     handler.obtainMessage(Constants.MESSAGE_READ, bufferLength, -1, buffer);
                 } catch (IOException e) {
@@ -311,8 +319,6 @@ public class BluetoothService {
                     Log.e(TAG, "ConnectedThread - connectionLost", e);
                     notifyConnectionLost();
                     break;
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
                 }
             }
         }

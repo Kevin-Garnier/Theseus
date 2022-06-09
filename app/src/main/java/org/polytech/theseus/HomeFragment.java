@@ -62,7 +62,6 @@ public class HomeFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
         binding = FragmentHomeBinding.inflate(inflater, container, false);
-        binding.scanButton.setOnClickListener(v -> ((MainActivity) getActivity()).discover());
         binding.sendButton.setOnClickListener(v -> sendMessage(binding.cli.getText().toString()));
         return binding.getRoot();
     }
@@ -117,12 +116,11 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
-        if (bluetoothService != null) bluetoothService.stop();
     }
 
     private void write(byte[] buffer) {
         String message = new String(buffer);
-        binding.terminal.append("\n$" + message);
+        binding.terminal.append("\n$ " + message);
         binding.scrollView.fullScroll(ScrollView.FOCUS_DOWN);
     }
 
@@ -138,9 +136,11 @@ public class HomeFragment extends Fragment {
         switch (state) {
             case BluetoothService.CONNECTED:
                 message = getString(R.string.device_connected);
+                Toast.makeText(getContext(),message,Toast.LENGTH_SHORT).show();
                 break;
             case BluetoothService.CONNECTING:
                 message = getString(R.string.device_connecting);
+                Toast.makeText(getContext(),message,Toast.LENGTH_SHORT).show();
                 break;
             case BluetoothService.LISTENING:
             case BluetoothService.NONE:
@@ -151,7 +151,7 @@ public class HomeFragment extends Fragment {
                 message = getString(R.string.device_unknown);
         }
         if (binding != null) {
-            binding.terminal.append("\n[i] : " + message + "\n");
+            binding.terminal.append("\n[i] : " + message);
             binding.scrollView.fullScroll(ScrollView.FOCUS_DOWN);
         }
 

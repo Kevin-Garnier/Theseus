@@ -1,0 +1,95 @@
+package org.polytech.theseus;
+
+import android.bluetooth.BluetoothDevice;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+
+public class BluetoothDevicesAdapter extends RecyclerView.Adapter<BluetoothDevicesAdapter.ViewHolder> {
+    private static final String TAG = "BluetoothDevicesAdapter";
+    private final ArrayList<BluetoothDevice> data;
+    private final HashSet<String> deviceAddress;
+    private final BluetoothService bluetoothService;
+
+    public BluetoothDevicesAdapter(BluetoothService service, ArrayList<BluetoothDevice> data) {
+        this.data = data;
+        this.bluetoothService = service;
+        deviceAddress = new HashSet<>();
+    }
+
+    public void add(BluetoothDevice device) {
+        if (deviceAddress.contains(device.getAddress())) {
+            Log.d(TAG, "Device already registered !");
+            return;
+        }
+        Log.d(TAG, "add");
+        int n = data.size();
+        data.add(device);
+        notifyItemInserted(n);
+    }
+
+    public void addAll(Collection<BluetoothDevice> collection) {
+        Log.d(TAG, "Add all");
+        int start = data.size();
+        collection.forEach(device -> {
+            if (!deviceAddress.contains(device.getAddress())) {
+                deviceAddress.add(device.getAddress());
+                data.add(device);
+            }
+        });
+        int end = data.size();
+        notifyItemRangeInserted(start, end);
+    }
+
+    @NonNull
+    @NotNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull @NotNull ViewGroup parent, int viewType) {
+        View v = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.bluetooth_device_list_item, parent, false);
+        return new ViewHolder(v);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull @NotNull ViewHolder holder, int position) {
+        Log.d(TAG, "Set element at " + position);
+        if (data.isEmpty()) {
+            holder.getTextView().setText(R.string.bt_no_devices_available);
+        }
+        holder.getTextView().setText(data.get(position).getName() + " (" + data.get(position).getAddress() + ")");
+        holder.itemView.setOnClickListener(v -> {
+            Log.d(TAG, "Input received : " + holder.getAdapterPosition());
+            bluetoothService.connect(data.get(position));
+        });
+
+    }
+
+    @Override
+    public int getItemCount() {
+        return data.size();
+    }
+
+
+    public static class ViewHolder extends RecyclerView.ViewHolder {
+        private final TextView textView;
+
+        public ViewHolder(@NonNull @NotNull View itemView) {
+            super(itemView);
+            textView = itemView.findViewById(R.id.device_name);
+        }
+
+        public TextView getTextView() {
+            return textView;
+        }
+    }
+
+}
