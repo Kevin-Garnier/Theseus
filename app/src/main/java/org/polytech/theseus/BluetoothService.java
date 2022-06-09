@@ -1,14 +1,15 @@
 package org.polytech.theseus;
 
-import android.bluetooth.*;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
 import androidx.annotation.NonNull;
-import org.polytech.theseus.Constants;
-import org.polytech.theseus.R;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,9 +20,7 @@ public class BluetoothService {
 
     public final static int NONE = 0, LISTENING = 1, CONNECTING = 2, CONNECTED = 3;
     private final static String TAG = "BluetoothService";
-    private static final String NAME = "BluetoothServiceSecure";
     private static final UUID MY_UUID = UUID.fromString("01c008c7-5591-4ecd-ba35-bde2fd8437f7");
-    private static final UUID DEVICE_UUID = UUID.fromString("95ad0c94-dd16-4309-b920-ba188ed45aa7");
     private final BluetoothAdapter adapter;
     private final Handler handler;
     private final Context context;
@@ -71,7 +70,11 @@ public class BluetoothService {
     }
 
     private void notifyConnectionFailed() {
-        Log.d(TAG,"notify connection failed");
+        notifyConnectionFailed(false);
+    }
+
+    private void notifyConnectionFailed(boolean updateUI) {
+        Log.d(TAG, "notify connection failed");
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
         Bundle bundle = new Bundle();
         bundle.putString(Constants.TOAST, context.getString(R.string.bt_connection_failed));
@@ -79,18 +82,21 @@ public class BluetoothService {
         handler.sendMessage(msg);
 
         state = NONE;
-        updateUI();
+        if (updateUI) updateUI();
         this.start();
     }
 
     private void notifyConnectionLost() {
-        Log.d(TAG,"notify connection lost");
+        notifyConnectionLost(false);
+    }
+    private void notifyConnectionLost(boolean updateUI) {
+        Log.d(TAG, "notify connection lost");
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
         Bundle bundle = new Bundle();
         bundle.putString(Constants.TOAST, context.getString(R.string.bt_connection_lost));
         state = NONE;
         msg.sendToTarget();
-        updateUI();
+        if (updateUI) updateUI();
         this.start();
     }
 
@@ -142,14 +148,73 @@ public class BluetoothService {
     }
 
     private class ConnectThread extends Thread {
-        private final BluetoothSocket socket;
+        private final BluetoothDevice device;
+        private BluetoothSocket socket;
 
         public ConnectThread(BluetoothDevice device) {
+            this.device = device;
+        }
+
+        @Override
+        public void run() {
+
+            if (!adapter.isEnabled()) {
+                Log.i(TAG, "Enabling bluetooth...");
+                adapter.enable();
+                synchronized (this) {
+                    while (!adapter.isEnabled()) {
+                        try {
+                            Log.d(TAG, "Waiting...");
+                            wait(100);
+                        } catch (InterruptedException e) {
+                            Log.e(TAG, "Bluetooth not enabled", e);
+                        }
+                    }
+                }
+                Log.i(TAG, "Bluetooth enabled");
+            }
+
+            if (device.getBondState() != BluetoothDevice.BOND_BONDED) {
+                Log.d(TAG, "Create bond...");
+                if (!device.createBond()) Log.wtf(TAG,"CreateBound() result: FALSE");
+                synchronized (this) {
+                    try {
+                        wait(3000);
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
+
+                synchronized (this) {
+                    int bounded = CONNECTING;
+                    while (bounded == CONNECTING) {
+                        switch (device.getBondState()) {
+                            case BluetoothDevice.BOND_BONDED:
+                                bounded = CONNECTED;
+                                Log.d(TAG, "Connected");
+                                break;
+                            case BluetoothDevice.BOND_NONE:
+                                notifyConnectionFailed();
+                                return;
+                            case BluetoothDevice.BOND_BONDING:
+                                try {
+                                    Log.d(TAG, "Bonding...");
+                                    wait(2000);
+                                } catch (InterruptedException e) {
+                                    Log.e(TAG, "Device not bounded", e);
+                                }
+                        }
+
+                    }
+                }
+                Log.d(TAG, "Bound created");
+            }
+
             BluetoothSocket tmpSocket = null;
             try {
-                Log.i(TAG,"Creation of insecure RFCOMM socket start...");
+                Log.i(TAG, "Creation of insecure RFCOMM socket start...");
                 tmpSocket = device.createInsecureRfcommSocketToServiceRecord(MY_UUID);
-                Log.i(TAG,"Status : CONNECTED");
+                Log.i(TAG, "Status : CONNECTED");
                 state = CONNECTING;
             } catch (IOException e) {
                 Log.e(TAG, "Unable to create socket", e);
@@ -157,11 +222,6 @@ public class BluetoothService {
             } finally {
                 socket = tmpSocket;
             }
-        }
-
-        @Override
-        public void run() {
-            adapter.enable();
             if (state == NONE) {
                 Log.e(TAG, "Connection failed");
                 notifyConnectionFailed();
@@ -171,26 +231,46 @@ public class BluetoothService {
             setName("ConnectThread");
 
             adapter.cancelDiscovery();
-            Log.d(TAG,"Device socket creation start...");
+            Log.d(TAG, "Device socket creation start...");
             try {
-                Log.d(TAG,"Device socket connection start...");
+                Log.d(TAG, "Device socket connection start...");
                 socket.connect();
-                Log.d(TAG,"Device socket connection done");
+                Log.d(TAG, "Device socket connection done");
             } catch (IOException e) {
-                Log.e(TAG,"Device socket connection failed",e);
-                notifyConnectionFailed();
+                Log.e(TAG, "Device socket connection failed", e);
+                try {
+                    Log.e(TAG, "trying fallback...");
+                    socket.close();
+                    Log.e(TAG, "socket creation...");
+                    socket = (BluetoothSocket) device.getClass().getMethod("createRfcommSocket", new Class[]{int.class}).invoke(device, 1);
+                    Log.e(TAG, "socket created");
+                    Log.e(TAG, "socket connection...");
+                    socket.connect();
+                    Log.e(TAG, "socket connected");
+                } catch (Exception e1) {
+
+                    Log.e(TAG, "Connection failed", e1);
+                    try {
+                        socket.close();
+                    } catch (IOException ex) {
+                        Log.e(TAG, "Can't close the socket", ex);
+                    } finally {
+                        notifyConnectionFailed();
+                    }
+
+                }
             }
 
             startLink(socket);
         }
 
         private void cancel() {
-            Log.d(TAG, "connectThread - cancel()");
+            /*Log.d(TAG, "connectThread - cancel()");
             try {
-                socket.close();
+                if (socket != null) socket.close();
             } catch (IOException e) {
                 Log.e(TAG, "connectThread - close() : Unable to close socket", e);
-            }
+            }*/
         }
     }
 
@@ -215,7 +295,7 @@ public class BluetoothService {
             }
             try {
                 tmpOut = socket.getOutputStream();
-                state = (state == NONE)? NONE : CONNECTED;
+                state = (state == NONE) ? NONE : CONNECTED;
             } catch (IOException e) {
                 Log.e(TAG, "ConnectedThread - Constructor() outputStream getters failed", e);
             } finally {
@@ -232,6 +312,10 @@ public class BluetoothService {
 
             while (state == CONNECTED) {
                 try {
+                    synchronized (this) {
+                        Log.d(TAG,"Wait...");
+                        wait(2000);
+                    }
                     bufferLength = in.read(buffer);
                     handler.obtainMessage(Constants.MESSAGE_READ, bufferLength, -1, buffer);
                 } catch (IOException e) {
@@ -239,6 +323,8 @@ public class BluetoothService {
                     Log.e(TAG, "ConnectedThread - connectionLost", e);
                     notifyConnectionLost();
                     break;
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
                 }
             }
         }
