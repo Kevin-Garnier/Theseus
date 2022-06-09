@@ -1,10 +1,12 @@
 package org.polytech.theseus;
 
+import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothDevice;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -34,6 +36,7 @@ public class BluetoothDevicesAdapter extends RecyclerView.Adapter<BluetoothDevic
         Log.d(TAG, "add");
         int n = data.size();
         data.add(device);
+        deviceAddress.add(device.getAddress());
         notifyItemInserted(n);
     }
 
@@ -59,17 +62,24 @@ public class BluetoothDevicesAdapter extends RecyclerView.Adapter<BluetoothDevic
         return new ViewHolder(v);
     }
 
+    @SuppressLint("SetTextI18n")
     @Override
     public void onBindViewHolder(@NonNull @NotNull ViewHolder holder, int position) {
         Log.d(TAG, "Set element at " + position);
         if (data.isEmpty()) {
             holder.getTextView().setText(R.string.bt_no_devices_available);
         }
-        holder.getTextView().setText(data.get(position).getName() + " (" + data.get(position).getAddress() + ")");
+        String name = (data.get(position).getName() == null)? "" : data.get(position).getName();
+        holder.getTextView().setText(name + " (" + data.get(position).getAddress() + ")");
         holder.itemView.setOnClickListener(v -> {
             Log.d(TAG, "Input received : " + holder.getAdapterPosition());
             bluetoothService.connect(data.get(position));
+            notifyDataSetChanged();
         });
+        if (bluetoothService.getConnectedDevice() != null
+                && bluetoothService.getConnectedDevice().getAddress().equals(data.get(position).getAddress())) {
+            holder.bluetoothLogo.setImageResource(R.drawable.ic_bluetooth_connected);
+        }
 
     }
 
@@ -81,14 +91,20 @@ public class BluetoothDevicesAdapter extends RecyclerView.Adapter<BluetoothDevic
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         private final TextView textView;
+        private final ImageView bluetoothLogo;
 
         public ViewHolder(@NonNull @NotNull View itemView) {
             super(itemView);
             textView = itemView.findViewById(R.id.device_name);
+            bluetoothLogo = itemView.findViewById(R.id.bluetooth_logo);
         }
 
         public TextView getTextView() {
             return textView;
+        }
+
+        public ImageView getBluetoothLogo() {
+            return bluetoothLogo;
         }
     }
 

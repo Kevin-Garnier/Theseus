@@ -5,10 +5,10 @@ import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
-import android.companion.AssociationRequest;
-import android.companion.BluetoothDeviceFilter;
-import android.companion.CompanionDeviceManager;
-import android.content.*;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -17,7 +17,6 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
@@ -33,7 +32,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
     Model model;
-    private ActivityMainBinding binding;
     private BluetoothAdapter adapter;
     private final ActivityResultLauncher<Intent> enable_bt = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {
         @Override
@@ -53,10 +51,22 @@ public class MainActivity extends AppCompatActivity {
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
-            Log.d(TAG,"Action received : " + action);
-            if (action.equals(BluetoothDevice.ACTION_FOUND)) {
-                BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
-                model.getBluetoothDevicesAdapter().getValue().add(device);
+            Log.d(TAG, "Action received : " + action);
+            switch (action) {
+                case BluetoothDevice.ACTION_FOUND:
+                    BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                    model.getBluetoothDevicesAdapter().getValue().add(device);
+                    break;
+                case BluetoothAdapter.ACTION_DISCOVERY_FINISHED:
+                    model.getScanButton().getValue().setImageResource(R.drawable.ic_scan);
+                    break;
+                case BluetoothAdapter.ACTION_STATE_CHANGED:
+                    if (adapter.getState() == BluetoothAdapter.STATE_OFF
+                            || adapter.getState() == BluetoothAdapter.STATE_TURNING_OFF) {
+                        enable_bt.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+                        break;
+                    }
+
             }
         }
     };
@@ -66,9 +76,10 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         BluetoothManager manager = getSystemService(BluetoothManager.class);
         adapter = manager.getAdapter();
-        binding = ActivityMainBinding.inflate(getLayoutInflater());
+        org.polytech.theseus.databinding.ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         model = new ViewModelProvider(this).get(Model.class);
+        model.getTerminal().getValue().append(getString(R.string.welcome_text));
         // Passing each menu ID as a set of Ids because each
         // menu should be considered as top level destinations.
         AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(
@@ -83,6 +94,8 @@ public class MainActivity extends AppCompatActivity {
         actionBar.setCustomView(R.layout.custom_action_bar);
 
         IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
+        registerReceiver(receiver, filter);
+        filter = new IntentFilter(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
         registerReceiver(receiver, filter);
     }
 
@@ -111,7 +124,7 @@ public class MainActivity extends AppCompatActivity {
             startActivityForResult(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), 2);
         }
         if (adapter.isDiscovering()) adapter.cancelDiscovery();
-        if (!adapter.startDiscovery())Log.wtf(TAG,"Unable to start discovery");
+        if (!adapter.startDiscovery()) Log.wtf(TAG, "Unable to start discovery");
     }
 
 }

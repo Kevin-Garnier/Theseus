@@ -13,7 +13,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ScrollView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -21,6 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import org.jetbrains.annotations.NotNull;
 import org.polytech.theseus.databinding.FragmentHomeBinding;
 
@@ -35,6 +35,7 @@ public class HomeFragment extends Fragment {
     private BluetoothService bluetoothService;
     private ActivityResultLauncher<Intent> enable_bt;
     private Model model;
+    private TerminalAdapter terminal;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -63,6 +64,7 @@ public class HomeFragment extends Fragment {
                              ViewGroup container, Bundle savedInstanceState) {
         binding = FragmentHomeBinding.inflate(inflater, container, false);
         binding.sendButton.setOnClickListener(v -> sendMessage(binding.cli.getText().toString()));
+        binding.terminal.setLayoutManager(new LinearLayoutManager(getContext()));
         return binding.getRoot();
     }
 
@@ -71,6 +73,8 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         model = new ViewModelProvider(getActivity()).get(Model.class);
         bluetoothService = model.getBluetoothService().getValue();
+        terminal = model.getTerminal().getValue();
+        binding.terminal.setAdapter(terminal);
     }
 
     @Override
@@ -120,14 +124,14 @@ public class HomeFragment extends Fragment {
 
     private void write(byte[] buffer) {
         String message = new String(buffer);
-        binding.terminal.append("\n$ " + message);
-        binding.scrollView.fullScroll(ScrollView.FOCUS_DOWN);
+        terminal.append("\n$ " + message);
+        binding.terminal.scrollToPosition(terminal.getItemCount() - 1);
     }
 
     private void read(byte[] buffer) {
         String message = new String(buffer);
-        binding.terminal.append("\n" + message);
-        binding.scrollView.fullScroll(ScrollView.FOCUS_DOWN);
+        terminal.append("\n" + message);
+        binding.terminal.scrollToPosition((terminal.getItemCount() - 1));
     }
 
     private void setStatus(int state) {
@@ -136,11 +140,12 @@ public class HomeFragment extends Fragment {
         switch (state) {
             case BluetoothService.CONNECTED:
                 message = getString(R.string.device_connected);
-                Toast.makeText(getContext(),message,Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
                 break;
             case BluetoothService.CONNECTING:
                 message = getString(R.string.device_connecting);
-                Toast.makeText(getContext(),message,Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+                terminal.clear();
                 break;
             case BluetoothService.LISTENING:
             case BluetoothService.NONE:
@@ -151,8 +156,8 @@ public class HomeFragment extends Fragment {
                 message = getString(R.string.device_unknown);
         }
         if (binding != null) {
-            binding.terminal.append("\n[i] : " + message);
-            binding.scrollView.fullScroll(ScrollView.FOCUS_DOWN);
+            terminal.append("\n[i] : " + message);
+            binding.terminal.scrollToPosition(terminal.getItemCount() - 1);
         }
 
     }

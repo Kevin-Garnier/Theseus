@@ -3,7 +3,14 @@
   <component name="DesignSurface">
     <option name="filePathToZoomLevelMap">
       <map>
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_bluetooth_connected.xml" value="0.14270833333333333" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_bluetooth_disconnected.xml" value="0.14270833333333333" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_dashboard_black_24dp.xml" value="0.2814814814814815" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_home_black_24dp.xml" value="0.2814814814814815" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_launcher_background.xml" value="0.2814814814814815" />
         <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_loading.xml" value="0.21197916666666666" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_notifications_black_24dp.xml" value="0.2814814814814815" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_scan.xml" value="0.2814814814814815" />
         <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/ic_send.xml" value="0.18125" />
         <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/loading.xml" value="0.12407407407407407" />
         <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/drawable/polytech_logo.xml" value="0.37604166666666666" />
@@ -15,6 +22,7 @@
         <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/fragment_home.xml" value="0.12" />
         <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/fragment_map.xml" value="0.18385416666666668" />
         <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/polytech_logo.xml" value="0.286231884057971" />
+        <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/layout/terminal_item.xml" value="0.11458333333333333" />
         <entry key="..\:/Users/ktalp/Projets/theseus/app/src/main/res/menu/bottom_nav_menu.xml" value="0.309375" />
       </map>
     </option>

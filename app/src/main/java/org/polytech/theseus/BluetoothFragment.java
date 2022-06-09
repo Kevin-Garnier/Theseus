@@ -5,7 +5,6 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
@@ -13,7 +12,6 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 import org.jetbrains.annotations.NotNull;
 import org.polytech.theseus.databinding.FragmentBluetoothBinding;
 
@@ -23,9 +21,6 @@ public class BluetoothFragment extends Fragment {
 
     private FragmentBluetoothBinding binding;
     private BluetoothAdapter adapter;
-    private Model model;
-    private BluetoothService bluetoothService;
-    private BluetoothDevicesAdapter viewAdapter;
     private ArrayList<BluetoothDevice> data;
 
     @Override
@@ -40,7 +35,10 @@ public class BluetoothFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull @NotNull LayoutInflater inflater, @Nullable @org.jetbrains.annotations.Nullable ViewGroup container, @Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
         binding = FragmentBluetoothBinding.inflate(inflater, container, false);
-        binding.scanButton.setOnClickListener(v -> ((MainActivity) getActivity()).discover());
+        binding.scanButton.setOnClickListener(v -> {
+            binding.scanButton.setImageResource(R.drawable.ic_loading);
+            ((MainActivity) getActivity()).discover();
+        });
         binding.recyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
         return binding.getRoot();
     }
@@ -48,14 +46,15 @@ public class BluetoothFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull @NotNull View view, @Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        model = new ViewModelProvider(getActivity()).get(Model.class);
-        bluetoothService = model.getBluetoothService().getValue();
+        Model model = new ViewModelProvider(getActivity()).get(Model.class);
+        BluetoothService bluetoothService = model.getBluetoothService().getValue();
         data = model.getBluetoothDevices().getValue();
-        data.addAll(adapter.getBondedDevices());
-        viewAdapter = new BluetoothDevicesAdapter(bluetoothService,data);
+        BluetoothDevicesAdapter viewAdapter = new BluetoothDevicesAdapter(bluetoothService, data);
         binding.recyclerView.setAdapter(viewAdapter);
 
         model.setBluetoothDevicesAdapter(viewAdapter);
+        viewAdapter.addAll(adapter.getBondedDevices());
+        model.setScanButton(binding.scanButton);
     }
 
     @Override

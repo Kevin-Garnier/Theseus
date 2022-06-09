@@ -28,6 +28,7 @@ public class BluetoothService {
     private ConnectedThread connectedThread;
     private int state;
     private int newState;
+    private BluetoothDevice connectedDevice;
 
     public BluetoothService(@NonNull Context context, @NonNull Handler handler) {
         BluetoothManager manager = context.getSystemService(BluetoothManager.class);
@@ -69,43 +70,44 @@ public class BluetoothService {
     }
 
     private void notifyConnectionFailed() {
-        notifyConnectionFailed(false);
-    }
-
-    private void notifyConnectionFailed(boolean updateUI) {
+        connectedDevice = null;
         Log.d(TAG, "notify connection failed");
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
         Bundle bundle = new Bundle();
         bundle.putString(Constants.TOAST, context.getString(R.string.bt_connection_failed));
         msg.setData(bundle);
         handler.sendMessage(msg);
-
         state = NONE;
-        if (updateUI) updateUI();
         this.start();
     }
 
     private void notifyConnectionLost() {
-        notifyConnectionLost(false);
-    }
-
-    private void notifyConnectionLost(boolean updateUI) {
+        connectedDevice = null;
         Log.d(TAG, "notify connection lost");
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
         Bundle bundle = new Bundle();
         bundle.putString(Constants.TOAST, context.getString(R.string.bt_connection_lost));
         state = NONE;
         msg.sendToTarget();
-        if (updateUI) updateUI();
+        updateUI();
         this.start();
+
+    }
+
+    public BluetoothDevice getConnectedDevice() {
+        return connectedDevice;
     }
 
     public void connect(BluetoothDevice device) {
         adapter.cancelDiscovery();
+        if (connectedDevice != null && device.getAddress().equals(connectedDevice.getAddress())) {
+            Log.i(TAG, "The " + device.getName() + " device is already connected !");
+            return;
+        }
         Log.d(TAG, "Connect to : " + device.getName());
 
         if (state == CONNECTING) {
-            connectThread.cancel();
+            if (connectThread != null) connectThread.cancel();
             connectThread = null;
         }
 
@@ -116,6 +118,7 @@ public class BluetoothService {
         connectThread = new ConnectThread(device);
         connectThread.start();
         updateUI();
+        connectedDevice = device;
     }
 
     private synchronized void updateUI() {

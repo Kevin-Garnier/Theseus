@@ -10,7 +10,7 @@
 
     <string name="cli_text">Enter your command here</string>
     <string name="cli_description"> Theseus\' command line interface </string>
-    <string name="terminal_text">Welcome in Theseus Companion application</string>
+    <string name="welcome_text">Welcome in Theseus Companion application</string>
     <string name="terminal_description">Theseus\' terminal</string>
     <string name="send_button_description">Send</string>
 
