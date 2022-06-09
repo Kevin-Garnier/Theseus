@@ -106,10 +106,8 @@ public class BluetoothService {
         }
         Log.d(TAG, "Connect to : " + device.getName());
 
-        if (state == CONNECTING) {
-            if (connectThread != null) connectThread.cancel();
-            connectThread = null;
-        }
+        if (connectThread != null) connectThread.cancel();
+        connectThread = null;
 
         if (connectedThread != null) {
             connectedThread.cancel();

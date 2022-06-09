@@ -104,6 +104,7 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
         if (adapter != null) adapter.cancelDiscovery();
         unregisterReceiver(receiver);
+        model.getBluetoothService().getValue().stop();
     }
 
     public void discover() {
