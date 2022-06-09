@@ -182,6 +182,7 @@ public class HomeFragment extends Fragment {
                     fragment.write((byte[]) msg.obj);
                     break;
                 case Constants.MESSAGE_TOAST:
+                    if (fragment.getContext() != null)
                     Toast.makeText(fragment.getContext(), (CharSequence) msg.getData().get(Constants.TOAST), Toast.LENGTH_SHORT)
                             .show();
                     break;
