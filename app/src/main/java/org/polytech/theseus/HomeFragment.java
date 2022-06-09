@@ -63,6 +63,7 @@ public class HomeFragment extends Fragment {
                              ViewGroup container, Bundle savedInstanceState) {
         binding = FragmentHomeBinding.inflate(inflater, container, false);
         binding.scanButton.setOnClickListener(v -> ((MainActivity) getActivity()).discover());
+        binding.sendButton.setOnClickListener(v -> sendMessage(binding.cli.getText().toString()));
         return binding.getRoot();
     }
 
@@ -106,7 +107,7 @@ public class HomeFragment extends Fragment {
             Toast.makeText(getContext(), R.string.not_connected, Toast.LENGTH_SHORT).show();
             return;
         }
-
+        binding.cli.getText().clear();
         if (text.length() > 0) {
             bluetoothService.write(text.getBytes(StandardCharsets.UTF_8));
         }

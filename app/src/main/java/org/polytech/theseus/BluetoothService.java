@@ -40,7 +40,6 @@ public class BluetoothService {
 
     private void startLink(BluetoothSocket socket) {
         Log.d(TAG, "startLink() begin \n state = " + state);
-        if (connectThread != null) connectThread.cancel();
         if (connectedThread != null) connectedThread.cancel();
         connectedThread = null;
         connectThread = null;
@@ -53,7 +52,6 @@ public class BluetoothService {
     public synchronized void stop() {
         Log.d(TAG, "stop()");
         if (connectedThread != null) connectedThread.cancel();
-        if (connectThread != null) connectThread.cancel();
         connectThread = null;
         connectedThread = null;
         state = NONE;
@@ -89,6 +87,7 @@ public class BluetoothService {
     private void notifyConnectionLost() {
         notifyConnectionLost(false);
     }
+
     private void notifyConnectionLost(boolean updateUI) {
         Log.d(TAG, "notify connection lost");
         Message msg = handler.obtainMessage(Constants.MESSAGE_TOAST);
@@ -104,7 +103,6 @@ public class BluetoothService {
         Log.d(TAG, "Connect to : " + device.getName());
 
         if (state == CONNECTING) {
-            if (connectThread != null) connectThread.cancel();
             connectThread = null;
         }
 
@@ -134,7 +132,6 @@ public class BluetoothService {
             Log.d(TAG, "start()");
             adapter.enable();
             if (connectThread != null) {
-                connectThread.cancel();
                 connectThread = null;
             }
 
@@ -176,7 +173,7 @@ public class BluetoothService {
 
             if (device.getBondState() != BluetoothDevice.BOND_BONDED) {
                 Log.d(TAG, "Create bond...");
-                if (!device.createBond()) Log.wtf(TAG,"CreateBound() result: FALSE");
+                if (!device.createBond()) Log.wtf(TAG, "CreateBound() result: FALSE");
                 synchronized (this) {
                     try {
                         wait(3000);
@@ -263,15 +260,6 @@ public class BluetoothService {
 
             startLink(socket);
         }
-
-        private void cancel() {
-            /*Log.d(TAG, "connectThread - cancel()");
-            try {
-                if (socket != null) socket.close();
-            } catch (IOException e) {
-                Log.e(TAG, "connectThread - close() : Unable to close socket", e);
-            }*/
-        }
     }
 
     private class ConnectedThread extends Thread {
@@ -313,7 +301,7 @@ public class BluetoothService {
             while (state == CONNECTED) {
                 try {
                     synchronized (this) {
-                        Log.d(TAG,"Wait...");
+                        Log.d(TAG, "Wait...");
                         wait(2000);
                     }
                     bufferLength = in.read(buffer);

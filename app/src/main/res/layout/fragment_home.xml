@@ -15,7 +15,7 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintBottom_toTopOf="@+id/cli"
+            app:layout_constraintBottom_toTopOf="@+id/linearLayout"
             app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintVertical_bias="0.0">
 
@@ -45,23 +45,40 @@
             android:tint="@color/white"
             app:layout_constraintEnd_toEndOf="@+id/scrollView"
             android:layout_marginEnd="@dimen/scan_button_constraint_side"
-            app:layout_constraintBottom_toTopOf="@+id/cli"
+            app:layout_constraintBottom_toTopOf="@+id/linearLayout"
             android:layout_marginBottom="24dp"/>
 
-    <EditText
+    <LinearLayout
+            android:orientation="horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textShortMessage|textNoSuggestions"
-            android:hint="@string/cli_text"
-            android:ems="10"
-            android:imeOptions="actionSend"
-            android:id="@+id/cli"
-            android:minHeight="64dp"
-            android:importantForAutofill="no"
-            android:labelFor="@id/terminal"
-            android:textAlignment="viewStart"
-            android:layout_weight="0"
             app:layout_constraintBottom_toBottomOf="parent"
-            android:layout_marginBottom="@dimen/scan_button_constraint_bottom"/>
+            android:id="@+id/linearLayout">
+
+        <EditText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textShortMessage|textNoSuggestions"
+                android:hint="@string/cli_text"
+                android:ems="10"
+                android:imeOptions="actionSend"
+                android:id="@+id/cli"
+                android:minHeight="64dp"
+                android:importantForAutofill="no"
+                android:labelFor="@id/terminal"
+                android:textAlignment="viewStart"
+                android:layout_weight="1"
+                android:layout_marginBottom="@dimen/scan_button_constraint_bottom"/>
+
+        <ImageButton
+                android:src="@drawable/ic_send"
+                android:layout_width="match_parent"
+                android:layout_height="67dp"
+                android:id="@+id/send_button"
+                android:layout_weight="5"
+                android:contentDescription="@string/send_button_description"
+                android:tint="@color/white"
+                android:backgroundTint="@color/light_blue"/>
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

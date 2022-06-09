@@ -94,17 +94,17 @@ public class MainActivity extends AppCompatActivity {
         CompanionDeviceManager manager = (CompanionDeviceManager) getSystemService(COMPANION_DEVICE_SERVICE);
         BluetoothDeviceFilter filter = new BluetoothDeviceFilter.Builder().build();
         AssociationRequest request = new AssociationRequest.Builder().addDeviceFilter(filter).build();
-        Toast.makeText(getApplicationContext(),"Discovery begin",Toast.LENGTH_LONG).show();
+        Toast.makeText(getApplicationContext(), "Discovery begin", Toast.LENGTH_LONG).show();
         manager.associate(request, new CompanionDeviceManager.Callback() {
             @Override
             public void onDeviceFound(IntentSender chooserLauncher) {
                 Log.i(TAG, "Device found");
-                Toast.makeText(getApplicationContext(),"Device found",Toast.LENGTH_LONG).show();
+                Toast.makeText(getApplicationContext(), "Device found", Toast.LENGTH_LONG).show();
                 try {
                     IntentSenderRequest request = new IntentSenderRequest.Builder(chooserLauncher).build();
                     activityResultLauncher.launch(request);
                 } catch (Exception e) {
-                    Toast.makeText(getApplicationContext(),"Intent wasn't send",Toast.LENGTH_LONG).show();
+                    Toast.makeText(getApplicationContext(), "Intent wasn't send", Toast.LENGTH_LONG).show();
                     Log.e(TAG, "Intent wasn't send", e);
                 }
             }
