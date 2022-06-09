@@ -28,4 +28,5 @@
 
     <string name="bluetooth_scan_button_description">Scan launcher button</string>
     <string name="data_not_send">"An error occurred during the data transmission "</string>
+    <string name="scan_error">Please try scanning again</string>
 </resources>

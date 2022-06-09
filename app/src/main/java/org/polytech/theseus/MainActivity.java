@@ -121,10 +121,15 @@ public class MainActivity extends AppCompatActivity {
         LocationManager locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         boolean isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
         if (!isGpsEnabled) {
-            startActivityForResult(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), 2);
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> discover())
+                    .launch(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
         }
         if (adapter.isDiscovering()) adapter.cancelDiscovery();
-        if (!adapter.startDiscovery()) Log.wtf(TAG, "Unable to start discovery");
+        if (!adapter.startDiscovery()) {
+            Log.wtf(TAG, "Unable to start discovery");
+            model.getScanButton().getValue().setImageResource(R.drawable.ic_scan);
+            Toast.makeText(this, R.string.scan_error, Toast.LENGTH_LONG).show();
+        }
     }
 
 }
